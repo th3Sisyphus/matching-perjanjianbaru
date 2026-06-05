@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Game Cocokkan Surat Alkitab</title>
+<style>
+/* Menambahkan definisi variabel CSS yang sebelumnya hilang (Root Variables) */
+:root {
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --color-background-primary: #ffffff;
+  --color-background-secondary: #f8fafc;
+  --color-border-secondary: #cbd5e1;
+  --color-border-tertiary: #e2e8f0;
+  --color-text-primary: #0f172a;
+  --color-text-secondary: #64748b;
+  --border-radius-md: 8px;
+  --border-radius-lg: 16px;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: var(--font-sans);
+  background-color: #f1f5f9; /* Latar belakang halaman yang lembut */
+  display: flex;
+  justify-content: center;
+  padding: 2rem 1rem;
+}
+
+#app {
+  background: var(--color-background-primary);
+  padding: 2rem;
+  border-radius: var(--border-radius-lg);
+  box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+  max-width: 1000px;
+  width: 100%;
+}
+
+h2.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0,0,0,0); }
+
+.header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.5rem; flex-wrap: wrap; gap: 1rem; }
+.header h3 { font-size: 24px; font-weight: 700; color: var(--color-text-primary); }
+
+.score-bar { display: flex; gap: 12px; align-items: center; }
+.score-chip { background: var(--color-background-secondary); border: 1px solid var(--color-border-tertiary); border-radius: var(--border-radius-md); padding: 6px 14px; font-size: 14px; color: var(--color-text-secondary); box-shadow: 0 1px 2px rgba(0,0,0,0.05); }
+.score-chip span { font-weight: 600; color: var(--color-text-primary); }
+
+.btn-reset { background: white; border: 1px solid var(--color-border-secondary); border-radius: var(--border-radius-md); padding: 8px 16px; font-size: 14px; font-weight: 600; cursor: pointer; color: var(--color-text-primary); transition: all 0.2s; box-shadow: 0 1px 2px rgba(0,0,0,0.05); }
+.btn-reset:hover { background: var(--color-background-secondary); border-color: #94a3b8; }
+
+/* Grid layout yang responsif */
+.game-area { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+@media (max-width: 768px) { .game-area { grid-template-columns: 1fr; } }
+
+.col-label { font-size: 13px; font-weight: 600; color: var(--color-text-secondary); margin-bottom: 12px; text-transform: uppercase; letter-spacing: 0.05em; border-bottom: 2px solid var(--color-border-tertiary); padding-bottom: 8px; }
+
+/* Styling Kartu Pertanyaan */
+.clue-card { background: var(--color-background-primary); border: 1px solid var(--color-border-tertiary); border-radius: var(--border-radius-md); padding: 12px 16px; cursor: pointer; font-size: 14px; color: var(--color-text-primary); line-height: 1.5; transition: all 0.2s ease; margin-bottom: 10px; min-height: 60px; display: flex; align-items: center; box-shadow: 0 1px 3px rgba(0,0,0,0.05); }
+.clue-card:hover { border-color: #94a3b8; transform: translateY(-1px); box-shadow: 0 4px 6px rgba(0,0,0,0.05); }
+.clue-card.selected { border: 2px solid #6366f1; background: #e0e7ff; color: #3730a3; transform: scale(1.02); box-shadow: 0 4px 12px rgba(99, 102, 241, 0.2); }
+.clue-card.correct { border: 2px solid #10b981; background: #d1fae5; color: #065f46; cursor: default; opacity: 0.7; }
+.clue-card.wrong { border: 2px solid #ef4444; background: #fee2e2; color: #991b1b; animation: shake 0.4s ease-in-out; }
+
+/* Styling Kartu Jawaban */
+.answer-card { background: var(--color-background-primary); border: 1px solid var(--color-border-tertiary); border-radius: var(--border-radius-md); padding: 10px 16px; cursor: pointer; font-size: 14px; font-weight: 600; color: var(--color-text-primary); transition: all 0.2s ease; margin-bottom: 10px; min-height: 48px; display: flex; align-items: center; justify-content: center; text-align: center; box-shadow: 0 1px 3px rgba(0,0,0,0.05); }
+.answer-card:hover { border-color: #94a3b8; transform: translateY(-1px); box-shadow: 0 4px 6px rgba(0,0,0,0.05); }
+.answer-card.selected { border: 2px solid #6366f1; background: #e0e7ff; color: #3730a3; transform: scale(1.05); box-shadow: 0 4px 12px rgba(99, 102, 241, 0.2); }
+.answer-card.correct { border: 2px solid #10b981; background: #d1fae5; color: #065f46; cursor: default; opacity: 0.7; }
+.answer-card.wrong { border: 2px solid #ef4444; background: #fee2e2; color: #991b1b; animation: shake 0.4s ease-in-out; }
+
+.feedback { font-size: 14px; font-weight: 600; height: 24px; display: flex; align-items: center; gap: 6px; margin-bottom: 12px; color: var(--color-text-secondary); transition: color 0.3s; }
+.feedback.correct-msg { color: #10b981; }
+.feedback.wrong-msg { color: #ef4444; }
+
+.finish-banner { background: #d1fae5; border: 1px solid #34d399; border-radius: var(--border-radius-lg); padding: 2rem; text-align: center; margin-top: 2rem; animation: popIn 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
+.finish-banner h4 { font-size: 24px; font-weight: 700; color: #065f46; margin-bottom: 8px; }
+.finish-banner p { font-size: 16px; color: #047857; font-weight: 500; }
+
+.progress { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 1.5rem; background: var(--color-background-secondary); padding: 12px; border-radius: var(--border-radius-md); border: 1px solid var(--color-border-tertiary); }
+.dot { width: 12px; height: 12px; border-radius: 50%; background: #cbd5e1; transition: background 0.3s; }
+.dot.done { background: #10b981; box-shadow: 0 0 8px rgba(16, 185, 129, 0.5); }
+
+/* Animasi menarik */
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-5px); }
+  50% { transform: translateX(5px); }
+  75% { transform: translateX(-5px); }
+}
+@keyframes popIn {
+  0% { opacity: 0; transform: scale(0.9); }
+  100% { opacity: 1; transform: scale(1); }
+}
+</style>
+</head>
+<body>
+<div id="app">
+<h2 class="sr-only">Game mencocokkan deskripsi surat Alkitab dengan nama suratnya</h2>
+<div class="header">
+  <h3>Cocokkan Surat Alkitab</h3>
+  <div class="score-bar">
+    <div class="score-chip">Benar: <span id="correct-count">0</span></div>
+    <div class="score-chip">Percobaan: <span id="attempt-count">0</span></div>
+    <button class="btn-reset" onclick="resetGame()">Ulang Game</button>
+  </div>
+</div>
+<div class="progress" id="progress"></div>
+<div class="feedback" id="feedback"></div>
+<div class="game-area">
+  <div>
+    <div class="col-label">Deskripsi</div>
+    <div id="clues"></div>
+  </div>
+  <div>
+    <div class="col-label">Nama Surat</div>
+    <div id="answers"></div>
+  </div>
+</div>
+<div id="finish" style="display:none" class="finish-banner">
+  <h4>Selesai! 🎉</h4>
+  <p id="finish-msg"></p>
+</div>
+</div>
+<script>
+const DATA = [
+  {clue:"Para guru di gereja sedang kecilkan posisi Kristus. Dalam suratnya, Paulus jelaskan siapa Kristus sesungguhnya.", answer:"Kolose"},
+  {clue:"Surat ini ditulis oleh saudara Yesus yang berbicara tentang gaya hidup kita yang seharusnya sebagai orang Kristen.", answer:"Yakobus"},
+  {clue:"Surat ini ditulis begitu singkat oleh seorang saudara Yesus yang mengingatkan tentang para guru dan ajaran palsu.", answer:"Yudas"},
+  {clue:"Dalam surat-surat ini, Paulus berikan beberapa nasihat penggembalaan kepada kedua pekerja gereja.", answer:"1,2 Timotius dan Titus"},
+  {clue:"Para jemaat di gereja ini mengalami penganiayaan, tetapi tetap bertahan dalam iman mereka. Paulus memberi semangat dalam surat ini.", answer:"Tesalonika"},
+  {clue:"Kitab ini diisi dengan nubuatan dan penglihatan tentang penghakiman, kemenangan dan surga.", answer:"Wahyu"},
+  {clue:"Jemaat ini begitu diberkati tetapi mempunyai banyak masalah. Dalam suratnya, Paulus tuliskan semua masalah satu per satu.", answer:"1 Korintus"},
+  {clue:"Surat ini ditulis oleh salah seorang rasul Yesus. Ia beritahu orang-orang percaya bahwa pencobaan dan penganiayaan adalah baik bagi pertumbuhan iman kita.", answer:"1 Petrus"},
+  {clue:"Paulus begitu dekat dengan jemaat ini. Dalam suratnya, ia menyebut 'sukacita' dan 'bersukacita' berulang kali.", answer:"Filipi"},
+  {clue:"Dalam surat-suratnya, seorang rasul Yesus ingatkan tentang guru-guru palsu. Surat-surat ini tekankan pada kehidupan kasih.", answer:"1,2,3 Yohanes"},
+  {clue:"Orang Yahudi di gereja ini ingin tetap lakukan praktek dalam Perjanjian Lama seperti menyunat. Paulus katakan bahwa menyunat tidak perlu lagi dalam Perjanjian Baru, karena kita menyembah Allah di dalam Roh.", answer:"Galatia"},
+  {clue:"Paulus tidak pernah kunjungi jemaat ini sebelumnya. Suratnya adalah pengenalan terhadap injil.", answer:"Roma"},
+  {clue:"Surat ini berbicara tentang bagaimana perjanjian yang baru lebih baik daripada perjanjian yang lama.", answer:"Ibrani"},
+  {clue:"Paulus menulis surat bagi pemilik budak yang telah larikan diri. Budak ini telah terima Kristus. Paulus menulis surat bagi sang pemilik budak itu untuk menerima kembali budak tersebut sebagai saudara seiman.", answer:"Filemon"},
+  {clue:"Paulus menulis surat ketika berada dalam penjara. Ia berbicara tentang jemaat sebagai tubuh Kristus.", answer:"Efesus"}
+];
+
+const PAIRS = [
+  {clue:"Para guru di gereja sedang kecilkan posisi Kristus. Paulus jelaskan siapa Kristus sesungguhnya.", answer:"Kolose"},
+  {clue:"Surat ini ditulis oleh saudara Yesus tentang gaya hidup sebagai orang Kristen.", answer:"Yakobus"},
+  {clue:"Surat singkat dari saudara Yesus yang mengingatkan tentang guru dan ajaran palsu.", answer:"Yudas"},
+  {clue:"Paulus berikan nasihat penggembalaan kepada dua pekerja gereja.", answer:"1,2 Timotius & Titus"},
+  {clue:"Jemaat mengalami penganiayaan, tetapi tetap bertahan. Paulus memberi semangat.", answer:"Tesalonika"},
+  {clue:"Berisi nubuatan dan penglihatan tentang penghakiman, kemenangan, dan surga.", answer:"Wahyu"},
+  {clue:"Jemaat diberkati tetapi punya banyak masalah. Paulus tuliskan semua masalah satu per satu.", answer:"1 Korintus"},
+  {clue:"Rasul Yesus beritahu jemaat bahwa pencobaan dan penganiayaan baik bagi pertumbuhan iman.", answer:"1 Petrus"},
+  {clue:"Paulus begitu dekat dengan jemaat ini dan menyebut 'sukacita' dan 'bersukacita' berulang kali.", answer:"Filipi"},
+  {clue:"Rasul Yesus ingatkan tentang guru-guru palsu dan tekankan kehidupan kasih.", answer:"1,2,3 Yohanes"},
+  {clue:"Orang Yahudi ingin tetap menyunat. Paulus jelaskan dalam Perjanjian Baru kita menyembah Allah di dalam Roh.", answer:"Galatia"},
+  {clue:"Paulus belum pernah kunjungi jemaat ini. Suratnya adalah pengenalan terhadap injil.", answer:"Roma"},
+  {clue:"Surat ini bicara tentang perjanjian baru yang lebih baik daripada perjanjian yang lama.", answer:"Ibrani"},
+  {clue:"Paulus tulis kepada pemilik budak agar menerima kembali budaknya yang sudah percaya Kristus sebagai saudara seiman.", answer:"Filemon"},
+  {clue:"Paulus menulis dari penjara tentang jemaat sebagai tubuh Kristus.", answer:"Efesus"}
+];
+
+let selectedClue = null;
+let selectedAnswer = null;
+let matched = {};
+let attempts = 0;
+let correct = 0;
+let shuffledAnswers = [];
+
+function shuffle(arr){return [...arr].sort(()=>Math.random()-0.5)}
+
+function resetGame(){
+  selectedClue = null;
+  selectedAnswer = null;
+  matched = {};
+  attempts = 0;
+  correct = 0;
+  shuffledAnswers = shuffle(PAIRS.map(p=>p.answer));
+  document.getElementById('finish').style.display='none';
+  document.getElementById('feedback').textContent='';
+  document.getElementById('feedback').className='feedback';
+  document.getElementById('correct-count').textContent='0';
+  document.getElementById('attempt-count').textContent='0';
+  render();
+}
+
+function render(){
+  const clueDiv = document.getElementById('clues');
+  const ansDiv = document.getElementById('answers');
+  const prog = document.getElementById('progress');
+
+  clueDiv.innerHTML = PAIRS.map((p,i)=>{
+    let cls = 'clue-card';
+    if(matched[i]==='correct') cls+=' correct';
+    else if(matched[i]==='wrong') cls+=' wrong';
+    else if(selectedClue===i) cls+=' selected';
+    const disabled = matched[i]==='correct';
+    return `<div class="${cls}" data-ci="${i}" onclick="${disabled?'':`selectClue(${i})`}">${p.clue}</div>`;
+  }).join('');
+
+  ansDiv.innerHTML = shuffledAnswers.map((a,j)=>{
+    const isMatched = Object.entries(matched).some(([k,v])=>v==='correct'&&PAIRS[k].answer===a);
+    let cls = 'answer-card';
+    if(isMatched) cls+=' correct';
+    else if(selectedAnswer===j) cls+=' selected';
+    return `<div class="${cls}" data-aj="${j}" onclick="${isMatched?'':`selectAnswer(${j})`}">${a}</div>`;
+  }).join('');
+
+  prog.innerHTML = PAIRS.map((_,i)=>`<div class="dot${matched[i]==='correct'?' done':''}"></div>`).join('');
+}
+
+function selectClue(i){
+  if(matched[i]==='correct') return;
+  selectedClue = (selectedClue===i)?null:i;
+  if(matched[i]==='wrong') matched[i]=null;
+  render();
+  tryMatch();
+}
+
+function selectAnswer(j){
+  selectedAnswer = (selectedAnswer===j)?null:j;
+  render();
+  tryMatch();
+}
+
+function tryMatch(){
+  if(selectedClue===null || selectedAnswer===null) return;
+  attempts++;
+  document.getElementById('attempt-count').textContent=attempts;
+  const fb = document.getElementById('feedback');
+  if(PAIRS[selectedClue].answer === shuffledAnswers[selectedAnswer]){
+    matched[selectedClue]='correct';
+    correct++;
+    document.getElementById('correct-count').textContent=correct;
+    fb.textContent='✓ Benar! Jawaban Cocok.';
+    fb.className='feedback correct-msg';
+    selectedClue=null;
+    selectedAnswer=null;
+    render();
+    if(correct===PAIRS.length){
+      setTimeout(()=>{
+        document.getElementById('finish').style.display='block';
+        const acc = Math.round(correct/attempts*100);
+        document.getElementById('finish-msg').textContent=`Kamu menyelesaikan permainan dalam ${attempts} percobaan dengan akurasi ${acc}%. Luar biasa!`;
+      },400);
+    }
+  } else {
+    fb.textContent='✗ Belum tepat, coba lagi.';
+    fb.className='feedback wrong-msg';
+    matched[selectedClue]='wrong';
+    render();
+    setTimeout(()=>{
+      matched[selectedClue]=null;
+      selectedClue=null;
+      selectedAnswer=null;
+      fb.textContent='';
+      fb.className='feedback';
+      render();
+    },900);
+  }
+}
+
+resetGame();
+</script>
+</body>
+</html>
